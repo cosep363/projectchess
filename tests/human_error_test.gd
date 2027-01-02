@@ -61,6 +61,10 @@ func run() -> void:
     var sharp := [{"move":uci(best),"score":40}, {"move":uci(grab),"score":-160}]
     var quiet := [{"move":uci(best),"score":40}, {"move":uci(wander),"score":35}, {"move":uci(awful),"score":30}, {"move":uci(grab),"score":-160}]
     assert(tally(850, local, sharp).mistakes > tally(850, local, quiet).mistakes)
+    # A hidden combination is missed more often than a plain good move.
+    var hidden := best.duplicate()
+    hidden["motifs"] = ["deflection"]
+    assert(tally(1100, [hidden, grab, wander, awful], lines).mistakes > tally(1100, local, lines).mistakes + 60)
     # Nothing to choose from.
     var rng := RandomNumberGenerator.new()
     assert(Skill.choose(300, local, [], uci(best), NONE, rng).move == uci(best))

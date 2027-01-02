@@ -27,6 +27,7 @@ const TEACHERS := [
 ]
 
 const Evaluation = preload("res://scripts/evaluation.gd")
+const Tactics = preload("res://scripts/tactics.gd")
 
 # Scores are in centipawns from the side-to-move's perspective.
 static func evaluate(b: Array, color: String) -> int:
@@ -99,6 +100,7 @@ static func analyze(game, color: String) -> Array:
                     count += 1
         return count
     var already: int = hanging.call(root.board, enemy)
+    var loose_now: int = Tactics._loose_count(root.board, color)
     var back_row := 7 if color == "w" else 0
     for m in game._legal_move_records_for_state(root, color):
         var after: Dictionary = game._apply_to_state(root.board, m, color, root.ep, root.rights, root.half, root.full)
@@ -146,6 +148,7 @@ static func analyze(game, color: String) -> Array:
             "trade":captured != "." and captured.to_lower() != "p" and absi(victim - attacker) <= 20,
             "shield":not endgame and piece.to_lower() == "p" and m.from.x == home_row and own_king.x == back_row and absi(m.from.y - own_king.y) <= 1,
             "endgame":endgame,
+            "motifs":Tactics.detect(root.board, m, color, Vector2i(-1,-1), loose_now),
             "loose":hanging.call(after.board, color),
             "threat":hanging.call(after.board, enemy) > already,
             "offer":exposed and can_take and attacker >= 320 and attacker > victim and m.promotion == ""})
@@ -260,6 +263,12 @@ static func detailed(entry: Dictionary, ranked: Array, teacher: int, played: Str
         effects.append("The evaluator also rewarded the positional change.")
     elif entry.move.promotion == "" and positional <= -15:
         effects.append("The evaluator penalized the positional change.")
+    var ideas := {"fork":"It forks two targets at once.", "pin":"It pins a piece to something more valuable.",
+        "skewer":"It skewers a valuable piece against one behind it.", "discovered":"It uncovers an attack from another piece.",
+        "double":"It creates a double attack.", "deflection":"It deflects a defender from its other duty.",
+        "decoy":"It decoys a major piece onto a vulnerable square.", "defence":"It rescues material that was under threat."}
+    for idea in entry.get("motifs", []):
+        if ideas.has(idea): effects.append(ideas[idea])
     if not effects.is_empty(): lines.append(" ".join(effects))
     if entry.reply == "":
         lines.append("The opponent has no legal reply.")

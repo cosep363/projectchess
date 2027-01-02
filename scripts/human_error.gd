@@ -59,6 +59,10 @@ static func choose(elo: int, local: Array, lines: Array, best: String, recapture
         return -2000 if score < -90000 else score
     for line in ordered: losses.append(maxi(0, value.call(top.score) - value.call(line.score)))
     var chance: float = settings[0]
+    # Combinations are what weaker players miss; simple forks less often than quieter ideas.
+    var ideas: Array = first.get("motifs", [])
+    if ideas.any(func(i): return i in ["discovered","deflection","decoy","zwischenzug","skewer"]): chance *= 1.4
+    elif ideas.any(func(i): return i in ["fork","pin","double"]): chance *= 1.15
     if losses[1] > 150: chance *= 1.3
     elif losses.filter(func(loss): return loss <= 30).size() >= 3: chance *= 0.8
 

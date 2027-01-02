@@ -45,6 +45,10 @@ static func pick(name: String, elo: int, ranked: Array, chosen: Dictionary, shif
         bonus -= w[3] * 5 * int(c.get("island_change", 0))
         bonus -= w[4] * 6 * int(c.get("shield", false))
         bonus += w[5] * 6 * int(c.get("endgame", false) and c.piece == "k" and not c.exposed)
+        # Attacking and risk-taking players look harder for tactics.
+        var ideas: Array = c.get("motifs", [])
+        bonus += maxi(0, w[0] + w[6]) * 3.0 * int(ideas.any(func(i): return i != "defence"))
+        bonus += maxi(0, w[4]) * 3.0 * int(ideas.has("defence"))
         bonus += 8.0 * float(c.get("plan", 0.0))
         bonus += w[7] * 6 * int(c.get("threat", false))
         bonus += w[6] * 4 * int(c.exposed) + (3 if c.move == chosen else 0)
