@@ -99,6 +99,10 @@ func run() -> void:
             if setup[0] == 1:
                 assert(Stockfish.move_uci(game.history[1].move) == "g8f6", "coach opening preference lost")
             print("elo end-to-end reply ", Stockfish.move_uci(game.history[1].move))
+            game.cached_ranked = preload("res://scripts/coach.gd").analyze(game, game.turn)
+            game._mark_plan()
+            assert(game.plans.has(game.turn) == (setup[0] == 1), "profiled coaches form plans, bots do not")
+            game.plans = {}
     game.queue_free()
     await create_timer(0.3).timeout
     print("move_choice_test PASS")

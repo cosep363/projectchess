@@ -35,7 +35,7 @@ static func pick(name: String, elo: int, ranked: Array, chosen: Dictionary, shif
             base = c.score
             found = true
     if not found or absf(base) > 900: return chosen
-    var window := 12.0 if elo >= 2400 else (25.0 if elo >= 1800 else 40.0)
+    var window := 20.0 if elo >= 2400 else (35.0 if elo >= 1800 else 55.0)
     var best := chosen
     var top := -INF
     for c in ranked:
@@ -45,6 +45,7 @@ static func pick(name: String, elo: int, ranked: Array, chosen: Dictionary, shif
         bonus -= w[3] * 5 * int(c.get("island_change", 0))
         bonus -= w[4] * 6 * int(c.get("shield", false))
         bonus += w[5] * 6 * int(c.get("endgame", false) and c.piece == "k" and not c.exposed)
+        bonus += 8.0 * float(c.get("plan", 0.0))
         bonus += w[7] * 6 * int(c.get("threat", false))
         bonus += w[6] * 4 * int(c.exposed) + (3 if c.move == chosen else 0)
         if bonus + c.score * 0.25 > top:

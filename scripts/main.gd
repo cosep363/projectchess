@@ -2715,7 +2715,21 @@ func _adaptation() -> Array:
     var Adapt := preload("res://scripts/adaptation.gd")
     return Adapt.adjust(_opponent_name(), Adapt.habits(history, _player_color()), _opponent_elo())
 
+# Each side's current aim, carried from move to move.
+var plans := {}
+
+# Marks how far each candidate advances the opponent's plan. Bots and beginners have none.
+func _mark_plan() -> void:
+    var Style := preload("res://scripts/play_style.gd")
+    var who: String = Style.key(_opponent_name())
+    if not Style.PROFILES.has(who) or _opponent_elo() < 1000: return
+    var Plan := preload("res://scripts/plans.gd")
+    plans[turn] = Plan.choose(board, turn, Style.PROFILES[who], plans.get(turn, {}), history.size())
+    for entry in cached_ranked:
+        entry["plan"] = Plan.support(plans[turn].name, board, entry.move, turn)
+
 func _styled(move: Dictionary) -> Dictionary:
+    _mark_plan()
     return preload("res://scripts/play_style.gd").pick(_opponent_name(), _opponent_elo(), cached_ranked, move, _adaptation())
 
 func _book_move() -> Dictionary:
@@ -2949,6 +2963,7 @@ func _play_choice(best: String, lines: Array) -> bool:
         recapture = history[-1].move.to
     var skill: Dictionary = preload("res://scripts/human_error.gd").choose(_opponent_elo(), cached_ranked, lines, best, recapture, bot_rng)
     var chosen: Dictionary = {}
+    _mark_plan()
     if skill.mistake:
         # A mistake is played as is; style must not quietly repair it.
         for candidate in cached_ranked:
